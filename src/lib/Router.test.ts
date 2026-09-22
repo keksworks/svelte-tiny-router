@@ -9,6 +9,7 @@ beforeEach(() => {
 import {fireEvent, render} from '@testing-library/svelte'
 import RouterTest from './test/RouterTest.svelte'
 import RouterMatchTest from './test/RouterMatchTest.svelte'
+import NoMatchTest from './test/NoMatchTest.svelte'
 import {navigate} from './index'
 import {tick} from 'svelte'
 
@@ -59,4 +60,26 @@ test('single route matching - concrete route should not match parameterized rout
   expect(container.innerHTML).toContain('App Wildcard')
   expect(container.innerHTML).not.toContain('New App Page')
   expect(container.innerHTML).not.toContain('App Detail')
+})
+
+test('noMatch prop only renders when no route matches', async () => {
+  const {container} = render(NoMatchTest)
+  navigate('/')
+  await tick()
+
+  // Home route matches - noMatch should NOT render
+  expect(container.innerHTML).toContain('Home Page')
+  expect(container.innerHTML).not.toContain('404 Not Found')
+
+  // Navigate to non-existent route - noMatch SHOULD render
+  navigate('/missing')
+  await tick()
+  expect(container.innerHTML).toContain('404 Not Found')
+  expect(container.innerHTML).not.toContain('Home Page')
+
+  // Navigate back to home - noMatch should NOT render again
+  navigate('/')
+  await tick()
+  expect(container.innerHTML).toContain('Home Page')
+  expect(container.innerHTML).not.toContain('404 Not Found')
 })

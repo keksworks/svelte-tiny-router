@@ -45,5 +45,5 @@
 <slot/>
 
 {#if noMatch}
-  <svelte:component this={noMatch}/>
+  <Route component={noMatch}/>
 {/if}
