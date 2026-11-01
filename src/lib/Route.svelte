@@ -8,14 +8,12 @@
     component?: RenderableComponent
   } = $props()
 
-  const ctx = getContext<RouterContext>('router')
-  const unregister = ctx.registerRoute(path)
-  onDestroy(unregister)
-
-  const params = $derived(ctx.selected?.params)
+  const {registerRoute, selected} = getContext<RouterContext>('router')
+  onDestroy(registerRoute(path))
 </script>
 
-{#if ctx.selected?.path === path || (!path && !ctx.selected)}
+{#if $selected?.path === path || (!path && !$selected)}
+  {@const params = $selected?.params ?? {}}
   {#if $$slots.default}
     <slot {...params}/>
   {:else if component instanceof Promise}

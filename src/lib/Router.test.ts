@@ -10,6 +10,8 @@ import {fireEvent, render} from '@testing-library/svelte'
 import RouterTest from './test/RouterTest.svelte'
 import RouterMatchTest from './test/RouterMatchTest.svelte'
 import NoMatchTest from './test/NoMatchTest.svelte'
+import SwitchTest from './test/SwitchTest.svelte'
+import {switched} from './test/switched'
 import {navigate} from './index'
 import {tick} from 'svelte'
 
@@ -82,4 +84,24 @@ test('noMatch prop only renders when no route matches', async () => {
   await tick()
   expect(container.innerHTML).toContain('Home Page')
   expect(container.innerHTML).not.toContain('404 Not Found')
+})
+
+test('concrete route registered after a parameterized one wins after route set is switched', async () => {
+  switched.set(false)
+  const {container} = render(SwitchTest)
+  navigate('/app/new')
+  await tick()
+  expect(container.innerHTML).toContain('Generic new')
+
+  switched.set(true)
+  await tick()
+  navigate('/app/new')
+  await tick()
+  expect(container.innerHTML).toContain('New App Page')
+
+  switched.set(false)
+  await tick()
+  navigate('/app/new')
+  await tick()
+  expect(container.innerHTML).toContain('Generic new')
 })

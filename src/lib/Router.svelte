@@ -1,5 +1,6 @@
 <script lang="ts">
   import {activePath, init, type RenderableComponent, type RouterContext} from './index'
+  import {derived, writable} from 'svelte/store'
   import {onMount, setContext} from 'svelte'
   import Route from './Route.svelte'
 
@@ -11,30 +12,40 @@
 
   onMount(init)
 
-  const registered: Record<string, RegExp> = $state({})
+  const registered = new Map<string, RegExp>()
+  const registryChanged = writable(0)
 
   function compilePath(path: string) {
     return new RegExp('^' + path.replace(/(^|\/):([^\/]+)/g, '$1(?<$2>[^/]+)').replace(/(^|\/)\*([^\/]+)/g, '($1(?<$2>.*))?') + '$')
   }
 
-  function select() {
-    for (const path in registered) {
-      const pattern = registered[path]
-      const matched = $activePath.match(pattern)
-      if (matched) return {path, params: matched.groups ?? {}}
+  function select(path: string) {
+    for (const [routePath, pattern] of registered) {
+      const matched = path.match(pattern)
+      if (matched) return {path: routePath, params: matched.groups ?? {}}
     }
   }
 
+  const selected = derived([activePath, registryChanged], ([path]) => select(path))
+
   const ctx: RouterContext = {
     registerRoute(path: string) {
-      registered[path] = compilePath(path)
-      return () => { delete registered[path] }
+      const pattern = compilePath(path)
+      registered.delete(path)
+      registered.set(path, pattern)
+      registryChanged.update(n => n + 1)
+      return () => {
+        if (registered.get(path) === pattern) {
+          registered.delete(path)
+          registryChanged.update(n => n + 1)
+        }
+      }
     },
-    get selected() { return select() },
+    selected,
   }
   setContext<RouterContext>('router', ctx)
 
-  $effect(() => { matchedPath = select()?.path })
+  $effect(() => selected.subscribe(route => matchedPath = route?.path))
 </script>
 
 {#each Object.entries(routes) as [path, props]}

@@ -1,4 +1,5 @@
 import {writable} from 'svelte/store'
+import type {Readable} from 'svelte/store'
 import Route from './Route.svelte'
 import Router from './Router.svelte'
 import Link from './Link.svelte'
@@ -15,7 +16,7 @@ export type SelectedRoute = {path: string, params: Record<string, string>} | und
 
 export type RouterContext = {
   registerRoute: (path: string) => () => void
-  selected?: SelectedRoute
+  selected: Readable<SelectedRoute>
 }
 
 export type AnyComponent = Component<any, any, any>
