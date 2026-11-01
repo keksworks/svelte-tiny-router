@@ -1,5 +1,5 @@
 <script lang="ts">
-  import {init, activePath, type RenderableComponent, type RouterContext} from './index'
+  import {activePath, init, type RenderableComponent, type RouterContext} from './index'
   import {onMount, setContext} from 'svelte'
   import Route from './Route.svelte'
 
@@ -17,25 +17,24 @@
     return new RegExp('^' + path.replace(/(^|\/):([^\/]+)/g, '$1(?<$2>[^/]+)').replace(/(^|\/)\*([^\/]+)/g, '($1(?<$2>.*))?') + '$')
   }
 
-  const selected = $derived.by(() => {
-    const current = $activePath
+  function select() {
     for (const path in registered) {
       const pattern = registered[path]
-      const matched = current.match(pattern)
-      if (matched) return {path, params: matched.groups}
+      const matched = $activePath.match(pattern)
+      if (matched) return {path, params: matched.groups ?? {}}
     }
-  })
+  }
 
   const ctx: RouterContext = {
     registerRoute(path: string) {
       registered[path] = compilePath(path)
       return () => { delete registered[path] }
     },
-    get selected() { return selected },
+    get selected() { return select() },
   }
   setContext<RouterContext>('router', ctx)
 
-  $effect(() => { matchedPath = selected?.path })
+  $effect(() => { matchedPath = select()?.path })
 </script>
 
 {#each Object.entries(routes) as [path, props]}
