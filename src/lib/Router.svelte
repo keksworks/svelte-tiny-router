@@ -1,6 +1,6 @@
 <script lang="ts">
   import {activePath, init, type RenderableComponent, type RouterContext} from './index'
-  import {derived, writable} from 'svelte/store'
+  import {derived, get, writable} from 'svelte/store'
   import {onMount, setContext} from 'svelte'
   import Route from './Route.svelte'
 
@@ -28,16 +28,20 @@
 
   const selected = derived([activePath, registryChanged], ([path]) => select(path))
 
+  function reselect(changed: RegExp) {
+    if (changed.test(get(activePath))) registryChanged.update(n => n + 1)
+  }
+
   const ctx: RouterContext = {
     registerRoute(path: string) {
       const pattern = compilePath(path)
       registered.delete(path)
       registered.set(path, pattern)
-      registryChanged.update(n => n + 1)
+      reselect(pattern)
       return () => {
         if (registered.get(path) === pattern) {
           registered.delete(path)
-          registryChanged.update(n => n + 1)
+          reselect(pattern)
         }
       }
     },

@@ -12,8 +12,8 @@ import RouterMatchTest from './test/RouterMatchTest.svelte'
 import NoMatchTest from './test/NoMatchTest.svelte'
 import SwitchTest from './test/SwitchTest.svelte'
 import {switched} from './test/switched'
-import {navigate} from './index'
-import {tick} from 'svelte'
+import {navigate, Router, type RouterContext} from './index'
+import {getContext, tick} from 'svelte'
 
 test('render and navigate', async () => {
   const {container} = render(RouterTest)
@@ -104,4 +104,22 @@ test('concrete route registered after a parameterized one wins after route set i
   navigate('/app/new')
   await tick()
   expect(container.innerHTML).toContain('Generic new')
+})
+
+test('route is reselected only when a route matching the current path is added or removed', () => {
+  navigate('/')
+  let router!: RouterContext
+  render(Router, {noMatch: (() => {router = getContext('router')}) as any})
+  const onSelected = vi.fn()
+  router.selected.subscribe(onSelected)
+
+  const unregister = router.registerRoute('/')
+  expect(onSelected).toHaveBeenLastCalledWith({path: '/', params: {}})
+
+  onSelected.mockClear()
+  router.registerRoute('/other')()
+  expect(onSelected).not.toHaveBeenCalled()
+
+  unregister()
+  expect(onSelected).toHaveBeenLastCalledWith(undefined)
 })
